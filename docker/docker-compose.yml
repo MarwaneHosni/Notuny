@@ -1,0 +1,38 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:18-alpine          # ← Latest stable (April 2026)
+    container_name: notuny-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: notuny
+      POSTGRES_PASSWORD: notuny123   # Change this in production!
+      POSTGRES_DB: notuny
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notuny"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: notuny-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - /app/node_modules
+
+volumes:
+  postgres_data:
